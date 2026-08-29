@@ -45,7 +45,7 @@ Lo script è pensato per sistemi Unix-like con:
 Clonare il repository:
 
 ```bash
-git clone https://github.com/TUO-USERNAME/bip39-dice-generator.git
+git clone https://github.com/frenko90/bip39-dice-generator.git
 cd bip39-dice-generator
 ```
 
