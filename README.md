@@ -71,28 +71,61 @@ In alternativa:
 bash bip39-def.sh
 ```
 
-## Connessione Internet
+## Connessione Internet e modalità offline
 
-Lo script **richiede una connessione Internet a ogni avvio**.
+Lo script è progettato per essere utilizzato senza conservare permanentemente sul sistema né la wordlist BIP39 né altri dati temporanei.
 
-Questo comportamento è intenzionale.
+È importante chiarire che **la connessione Internet è comunque necessaria per recuperare lo script da GitHub e, a ogni avvio, per scaricare la wordlist BIP39 utilizzata dal programma**. La wordlist viene salvata esclusivamente in una directory temporanea e viene eliminata al termine della procedura.
 
-All'avvio viene scaricata la wordlist BIP39 inglese ufficiale dal repository Bitcoin BIPs. La wordlist viene salvata esclusivamente in una directory temporanea e ne viene verificato l'hash SHA-256 prima di essere utilizzata.
+La procedura prevista è quindi:
 
-La wordlist viene controllata per:
+1. Avviare lo script mentre il sistema dispone della connessione necessaria per recuperare lo script e la wordlist.
+2. Lo script scarica la wordlist BIP39 e ne verifica:
 
-* SHA-256 atteso
-* esattamente 2048 parole
-* assenza di duplicati
-* ordine alfabetico
-* prima parola `abandon`
-* ultima parola `zoo`
+   * SHA-256 atteso
+   * numero di parole (2048)
+   * assenza di duplicati
+   * ordine alfabetico
+   * prima e ultima parola della lista
+3. Disconnettere il sistema dalla rete.
+4. Confermare manualmente allo script che il sistema è offline.
+5. Eseguire la generazione dei 256 bit utilizzando esclusivamente i risultati dei dadi.
+6. Generare checksum, gruppi da 11 bit e mnemonic BIP39.
+7. Annotare la mnemonic esclusivamente su un supporto fisico.
+8. Al termine, i dati temporanei vengono eliminati.
 
-Dopo questa fase lo script richiede esplicitamente di mettere **Tails offline**.
+**La generazione dell'entropia, il calcolo del checksum e la conversione in mnemonic devono quindi essere effettuati mentre il sistema è offline.**
 
-Lo script **non modifica automaticamente la connessione di rete**.
+> **Nota:** lo script non modifica automaticamente la configurazione di rete. È responsabilità dell'utente verificare che il sistema sia effettivamente disconnesso prima di procedere con la generazione dell'entropia.
 
-> La procedura richiede quindi una connessione solo per recuperare e verificare la wordlist. La generazione dell'entropia e della mnemonic deve essere effettuata offline.
+### Modello di utilizzo
+
+```text
+ONLINE
+  │
+  ├── Recupero dello script da GitHub
+  └── Download + verifica wordlist BIP39
+          │
+          ▼
+      DISCONNETTI RETE
+          │
+          ▼
+OFFLINE
+  │
+  ├── Inserimento risultati dei dadi
+  ├── Generazione 256 bit
+  ├── SHA-256
+  ├── Checksum
+  ├── 24 gruppi da 11 bit
+  └── Mnemonic BIP39
+          │
+          ▼
+   Annotazione su supporto fisico
+          │
+          ▼
+   Eliminazione dati temporanei
+```
+
 
 ## Utilizzo
 
