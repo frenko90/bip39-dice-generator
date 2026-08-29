@@ -45,7 +45,7 @@ It can be run on macOS and Linux distributions.
 Clone the repository:
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/bip39-dice-generator.git
+git clone https://github.com/frenko90/bip39-dice-generator.git
 cd bip39-dice-generator
 ```
 
