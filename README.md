@@ -254,7 +254,3 @@ La wordlist utilizzata è quella ufficiale contenuta nel repository Bitcoin BIPs
 Questo progetto è distribuito secondo i termini indicati nel file [LICENSE](LICENSE).
 
 ---
-
-**BIP39 DADI**
-Generazione di entropia BIP39 tramite dadi D6.
-
