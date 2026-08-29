@@ -1,34 +1,36 @@
-🇮🇹 Italian version: [README.it.md](README.md)
+🇮🇹 Italian version: [README.md](README.md)
 
-# BIP39 Dice Generator
+# BIP39 DADI
 
-A 24-word BIP39 mnemonic generator using physical D6 dice as a source of entropy.
+Generatore di mnemonic BIP39 da 24 parole utilizzando dadi D6 come fonte di entropia.
 
-The project is designed to be used in an offline environment, such as [Tails](https://tails.net/), during the actual mnemonic generation process.
+## Descrizione
 
-## Features
+**BIP39 DADI** è uno script Bash progettato per generare una mnemonic BIP39 da 24 parole partendo esclusivamente dai risultati di uno o più dadi D6.
 
-* Supports 1 to 10 D6 dice.
-* Converts dice results into bits:
+Lo script supporta da **1 a 10 dadi D6** e utilizza una semplice trasformazione binaria:
 
-  * odd result → `0`
-  * even result → `1`
-* Generates exactly 256 bits of entropy.
-* Converts entropy into 32 bytes.
-* Calculates SHA-256 of the entropy.
-* Generates the 8-bit BIP39 checksum.
-* Creates the complete 264-bit sequence.
-* Splits the sequence into 24 groups of 11 bits.
-* Converts the resulting indices into words from the BIP39 English wordlist.
-* Verifies the wordlist using SHA-256.
-* Verifies the word count and checks for duplicates.
-* Verifies alphabetical ordering.
-* Performs a final checksum verification.
-* Does not permanently store entropy, checksum or mnemonic data.
+* risultato dispari → `0`
+* risultato pari → `1`
 
-## Requirements
+Vengono raccolti esattamente **256 bit di entropia**. Successivamente lo script applica la procedura standard BIP39:
 
-The script is designed for Unix-like systems with:
+1. 256 bit di entropia
+2. conversione in 32 byte
+3. calcolo SHA-256 dell'entropia
+4. estrazione degli 8 bit iniziali come checksum
+5. concatenazione entropia + checksum → 264 bit
+6. suddivisione in 24 gruppi da 11 bit
+7. conversione degli indici nella wordlist BIP39 inglese
+8. verifica finale del checksum
+
+Il risultato è una **mnemonic BIP39 di 24 parole**.
+
+## Requisiti
+
+Lo script è pensato principalmente per essere eseguito su **Tails**, ma può essere eseguito anche su altri sistemi Unix-like compatibili con Bash.
+
+Sono necessari:
 
 * Bash
 * `curl`
@@ -37,73 +39,73 @@ The script is designed for Unix-like systems with:
 * `sed`
 * `sort`
 * `uniq`
+* `wc`
+* uno o più dadi D6 fisici
 
-It can be run on macOS and Linux distributions.
+## Installazione
 
-## Installation
+Non è prevista una vera installazione.
 
-Clone the repository:
-
-```bash
-git clone https://github.com/frenko90/bip39-dice-generator.git
-cd bip39-dice-generator
-```
-
-Make the script executable:
+Clona il repository:
 
 ```bash
-chmod +x bip39-dice-generator.sh
+git clone https://github.com/TUO-USERNAME/bip39-dadi.git
+cd bip39-dadi
 ```
 
-Run it:
+Rendi eseguibile lo script:
 
 ```bash
-./bip39-dice-generator.sh
+chmod +x bip39-def.sh
 ```
 
-## Internet Connection
+Avvialo con:
 
-An Internet connection is required **every time the script is started**.
-
-The script downloads the official English BIP39 wordlist directly from the Bitcoin BIPs repository:
-
-```text
-https://raw.githubusercontent.com/bitcoin/bips/master/bip-0039/english.txt
+```bash
+./bip39-def.sh
 ```
 
-The wordlist is stored only inside a temporary directory created using `mktemp`.
+In alternativa:
 
-Before being used, the wordlist is verified using SHA-256. The script also checks:
-
-* exactly 2048 words;
-* no duplicate words;
-* alphabetical ordering;
-* first word is `abandon`;
-* last word is `zoo`.
-
-The temporary directory is removed when the script terminates.
-
-## Generation Procedure
-
-### 1. Preparation
-
-For real-world use, it is recommended to use an operating system booted from external media and intended for offline operation, such as Tails.
-
-Internet access is initially required only to download and verify the BIP39 wordlist.
-
-The script then explicitly asks the user to confirm that the system is offline:
-
-```text
-Tails e' OFFLINE? Scrivi OFFLINE per continuare:
+```bash
+bash bip39-def.sh
 ```
 
-The script **does not automatically disable the network**.
+## Connessione Internet
 
-### 2. Dice Selection
+Lo script **richiede una connessione Internet a ogni avvio**.
 
-The user can select between 1 and 10 D6 dice.
+Questo comportamento è intenzionale.
 
-Each dice result produces one bit:
+All'avvio viene scaricata la wordlist BIP39 inglese ufficiale dal repository Bitcoin BIPs. La wordlist viene salvata esclusivamente in una directory temporanea e ne viene verificato l'hash SHA-256 prima di essere utilizzata.
+
+La wordlist viene controllata per:
+
+* SHA-256 atteso
+* esattamente 2048 parole
+* assenza di duplicati
+* ordine alfabetico
+* prima parola `abandon`
+* ultima parola `zoo`
+
+Dopo questa fase lo script richiede esplicitamente di mettere **Tails offline**.
+
+Lo script **non modifica automaticamente la connessione di rete**.
+
+> La procedura richiede quindi una connessione solo per recuperare e verificare la wordlist. La generazione dell'entropia e della mnemonic deve essere effettuata offline.
+
+## Utilizzo
+
+Avviando lo script viene richiesto:
+
+1. di scaricare e verificare la wordlist;
+2. di disconnettere Tails dalla rete;
+3. di confermare manualmente che Tails sia offline;
+4. di scegliere il numero di dadi D6, da 1 a 10;
+5. di inserire il risultato di ogni dado;
+6. di annotare la mnemonic generata.
+
+Per ogni risultato:
 
 ```text
 1 → 0
@@ -114,109 +116,112 @@ Each dice result produces one bit:
 6 → 1
 ```
 
-Dice are rolled until exactly 256 bits have been generated.
+Il programma continua fino a ottenere esattamente 256 bit.
 
-When 256 is not evenly divisible by the selected number of dice, only the required number of dice are used during the final turn.
+Se il numero di dadi non divide esattamente 256, l'ultimo turno utilizza solamente il numero di dadi necessario a raggiungere i 256 bit.
 
-### 3. Entropy
+### Esempio
 
-The generated 256 bits are displayed and converted into 32 hexadecimal bytes.
+Con 10 dadi vengono prodotti 10 bit per turno.
 
-The script then calculates:
-
-```text
-SHA-256(entropy)
-```
-
-### 4. BIP39 Checksum
-
-For a BIP39 mnemonic based on 256 bits of entropy, the checksum consists of the first 8 bits of the SHA-256 hash:
+Sono necessari:
 
 ```text
-ENTROPY = 256 bits
-CHECKSUM = 8 bits
-TOTAL = 264 bits
+25 turni completi = 250 bit
+1 turno finale      = 6 bit
+--------------------------------
+Totale              = 256 bit
 ```
 
-### 5. Word Conversion
+## Conversione BIP39
 
-The 264 bits are divided into:
+Dopo aver raccolto i 256 bit, lo script calcola:
 
 ```text
-24 × 11-bit groups
+ENTROPIA = 256 bit
+SHA-256  = 256 bit
+CHECKSUM = primi 8 bit dello SHA-256
 ```
 
-Each 11-bit group produces an index between:
+I dati vengono quindi concatenati:
+
+```text
+256 bit + 8 bit = 264 bit
+```
+
+I 264 bit vengono suddivisi in:
+
+```text
+24 × 11 bit
+```
+
+Ogni gruppo da 11 bit produce un indice compreso tra:
 
 ```text
 0 - 2047
 ```
 
-The index is used to select the corresponding word from the BIP39 wordlist.
+L'indice viene utilizzato per selezionare la corrispondente parola nella wordlist BIP39 inglese.
 
-The script uses zero-based indexing:
+L'indice BIP39 parte da **0**. Poiché la prima riga del file della wordlist è la parola con indice `0`, lo script utilizza `INDEX + 1` per accedere correttamente alla riga tramite `sed`.
 
-```text
-index 0    → first word
-index 2047 → last word
-```
+## Verifiche
 
-### 6. Verification
+Prima di mostrare la mnemonic, lo script verifica:
 
-Before displaying the final result, the script verifies:
+* 256 bit di entropia
+* 32 byte
+* SHA-256 valido
+* checksum di 8 bit
+* 264 bit complessivi
+* 24 gruppi da 11 bit
+* 24 parole
+* checksum ricostruito
 
-* 256 bits of entropy;
-* 32 bytes;
-* SHA-256;
-* 8-bit checksum;
-* 264 total bits;
-* 24 groups of 11 bits;
-* 24 words;
-* final checksum.
+Solo se tutti i controlli vengono superati viene mostrata la mnemonic finale.
 
-The mnemonic is displayed only after all checks pass.
+## Sicurezza
 
-## Security
+Questo progetto è destinato alla generazione di seed BIP39 tramite entropia fisica.
 
-**This project is an entropy and BIP39 mnemonic generation tool. It is not a hardware wallet.**
+Per una generazione reale:
 
-The security of the resulting mnemonic depends on the entire generation procedure, including:
+* utilizzare un ambiente affidabile e possibilmente dedicato;
+* verificare manualmente che Tails sia realmente offline prima di inserire i risultati dei dadi;
+* utilizzare dadi fisici affidabili;
+* non fotografare o copiare la mnemonic;
+* non salvarla in file digitali;
+* non inserirla in siti web o servizi online;
+* annotarla esclusivamente sul supporto fisico scelto;
+* non condividere mai la mnemonic.
 
-* quality and randomness of the physical dice;
-* correct use of the dice;
-* the execution environment;
-* operating system security;
-* absence of malware;
-* correct handling and storage of the mnemonic.
+**Chiunque possieda la mnemonic può accedere ai fondi associati al wallet.**
 
-For real-world generation:
+Lo script non salva intenzionalmente la mnemonic in un file permanente. I dati temporanei vengono eliminati al termine della procedura. Tuttavia, nessuno script può garantire la cancellazione forense dei dati dalla memoria del sistema.
 
-1. use physical dice;
-2. use a trusted offline environment;
-3. verify that the machine is actually offline;
-4. do not photograph the mnemonic;
-5. do not copy it to the clipboard;
-6. do not save it to a digital file;
-7. do not enter it into websites;
-8. do not store it in cloud services;
-9. store it only on a secure physical medium.
+## Importante
 
-**Never use a mnemonic generated during testing to store real funds.**
+Questo progetto non è un wallet e non effettua transazioni.
 
-## Testing
+Genera esclusivamente una mnemonic conforme allo standard BIP39.
 
-The project includes a test procedure that can be used to verify the complete BIP39 generation process without using physical dice.
+La sicurezza del seed dipende anche dall'ambiente operativo, dalla qualità dei dadi, dalla corretta esecuzione della procedura e dalla successiva conservazione della mnemonic.
 
-The test independently checks configurations using 1 through 10 dice and verifies the complete BIP39 pipeline.
+## Standard e riferimenti
 
-## Disclaimer
+Il progetto utilizza la procedura definita da:
 
-This software is provided for educational and experimental purposes.
+* BIP-39
+* wordlist inglese BIP-39
 
-The author does not guarantee that the software is free from vulnerabilities, defects or issues resulting from the execution environment.
+La wordlist utilizzata è quella ufficiale contenuta nel repository Bitcoin BIPs.
 
-The user is solely responsible for the security of their mnemonic and any funds associated with it.
+## Licenza
 
-## License
+Questo progetto è distribuito secondo i termini indicati nel file `LICENSE`.
 
-This project is released under the MIT License. See the [LICENSE](LICENSE) file for the full license text.
+---
+
+**BIP39 DADI**
+Generazione di entropia BIP39 tramite dadi D6.
+
