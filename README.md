@@ -219,4 +219,4 @@ L'utilizzatore è l'unico responsabile della sicurezza della propria mnemonic e 
 
 ## Licenza
 
-Questo progetto è distribuito con licenza MIT. Consultare il file `LICENSE` per il testo completo.
+Questo progetto è distribuito con licenza MIT. Consultare il file [LICENSE](LICENSE) per il testo completo.
