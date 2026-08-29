@@ -1,34 +1,36 @@
 🇬🇧 English version: [README.md](README.en.md)
 
-# BIP39 Dice Generator
+# BIP39 DADI
 
 Generatore di mnemonic BIP39 da 24 parole utilizzando dadi D6 come fonte di entropia.
 
-Il progetto è pensato per essere utilizzato in un ambiente offline, ad esempio [Tails](https://tails.net/), durante la generazione effettiva della mnemonic.
+## Descrizione
 
-## Caratteristiche
+**BIP39 DADI** è uno script Bash progettato per generare una mnemonic BIP39 da 24 parole partendo esclusivamente dai risultati di uno o più dadi D6.
 
-* Supporto da 1 a 10 dadi D6.
-* Conversione dei risultati dei dadi in bit:
+Lo script supporta da **1 a 10 dadi D6** e utilizza una semplice trasformazione binaria:
 
-  * risultato dispari → `0`
-  * risultato pari → `1`
-* Generazione di esattamente 256 bit di entropia.
-* Conversione dell'entropia in 32 byte.
-* Calcolo dello SHA-256 dell'entropia.
-* Generazione degli 8 bit di checksum BIP39.
-* Creazione dei 264 bit complessivi.
-* Suddivisione in 24 gruppi da 11 bit.
-* Conversione degli indici nella wordlist BIP39 inglese.
-* Verifica della wordlist tramite SHA-256.
-* Verifica del numero di parole e dell'assenza di duplicati.
-* Verifica dell'ordine alfabetico della wordlist.
-* Verifica finale del checksum.
-* Nessun file permanente contenente entropia, checksum o mnemonic viene creato dallo script.
+* risultato dispari → `0`
+* risultato pari → `1`
+
+Vengono raccolti esattamente **256 bit di entropia**. Successivamente lo script applica la procedura standard BIP39:
+
+1. 256 bit di entropia
+2. conversione in 32 byte
+3. calcolo SHA-256 dell'entropia
+4. estrazione degli 8 bit iniziali come checksum
+5. concatenazione entropia + checksum → 264 bit
+6. suddivisione in 24 gruppi da 11 bit
+7. conversione degli indici nella wordlist BIP39 inglese
+8. verifica finale del checksum
+
+Il risultato è una **mnemonic BIP39 di 24 parole**.
 
 ## Requisiti
 
-Lo script è pensato per sistemi Unix-like con:
+Lo script è pensato principalmente per essere eseguito su **Tails**, ma può essere eseguito anche su altri sistemi Unix-like compatibili con Bash.
+
+Sono necessari:
 
 * Bash
 * `curl`
@@ -37,73 +39,73 @@ Lo script è pensato per sistemi Unix-like con:
 * `sed`
 * `sort`
 * `uniq`
-
-È possibile eseguirlo su macOS e su distribuzioni Linux.
+* `wc`
+* uno o più dadi D6 fisici
 
 ## Installazione
 
-Clonare il repository:
+Non è prevista una vera installazione.
+
+Clona il repository:
 
 ```bash
-git clone https://github.com/frenko90/bip39-dice-generator.git
-cd bip39-dice-generator
+git clone https://github.com/frenko90/bip39-dadi.git
+cd bip39-dadi
 ```
 
-Rendere eseguibile lo script:
+Rendi eseguibile lo script:
 
 ```bash
-chmod +x bip39-dice-generator.sh
+chmod +x bip39-def.sh
 ```
 
-Avviarlo:
+Avvialo con:
 
 ```bash
-./bip39-dice-generator.sh
+./bip39-def.sh
+```
+
+In alternativa:
+
+```bash
+bash bip39-def.sh
 ```
 
 ## Connessione Internet
 
-La connessione Internet è necessaria **a ogni avvio dello script**.
+Lo script **richiede una connessione Internet a ogni avvio**.
 
-Lo script scarica la wordlist ufficiale BIP39 inglese direttamente dal repository Bitcoin BIPs:
+Questo comportamento è intenzionale.
 
-```text
-https://raw.githubusercontent.com/bitcoin/bips/master/bip-0039/english.txt
-```
+All'avvio viene scaricata la wordlist BIP39 inglese ufficiale dal repository Bitcoin BIPs. La wordlist viene salvata esclusivamente in una directory temporanea e ne viene verificato l'hash SHA-256 prima di essere utilizzata.
 
-La wordlist viene salvata esclusivamente all'interno di una directory temporanea creata con `mktemp`.
+La wordlist viene controllata per:
 
-Prima di essere utilizzata, la wordlist viene verificata tramite SHA-256 e vengono controllati:
+* SHA-256 atteso
+* esattamente 2048 parole
+* assenza di duplicati
+* ordine alfabetico
+* prima parola `abandon`
+* ultima parola `zoo`
 
-* presenza di esattamente 2048 parole;
-* assenza di duplicati;
-* ordine alfabetico;
-* prima parola `abandon`;
-* ultima parola `zoo`.
+Dopo questa fase lo script richiede esplicitamente di mettere **Tails offline**.
 
-Al termine dell'esecuzione, la directory temporanea viene eliminata.
+Lo script **non modifica automaticamente la connessione di rete**.
 
-## Procedura di generazione
+> La procedura richiede quindi una connessione solo per recuperare e verificare la wordlist. La generazione dell'entropia e della mnemonic deve essere effettuata offline.
 
-### 1. Preparazione
+## Utilizzo
 
-Per una generazione reale è consigliato utilizzare un sistema operativo avviato da supporto esterno e destinato all'uso offline, come Tails.
+Avviando lo script viene richiesto:
 
-La connessione Internet viene utilizzata inizialmente esclusivamente per scaricare e verificare la wordlist.
+1. di scaricare e verificare la wordlist;
+2. di disconnettere Tails dalla rete;
+3. di confermare manualmente che Tails sia offline;
+4. di scegliere il numero di dadi D6, da 1 a 10;
+5. di inserire il risultato di ogni dado;
+6. di annotare la mnemonic generata.
 
-Successivamente lo script richiede esplicitamente la conferma:
-
-```text
-Tails e' OFFLINE? Scrivi OFFLINE per continuare:
-```
-
-Lo script **non disabilita automaticamente la rete**.
-
-### 2. Scelta dei dadi
-
-È possibile utilizzare da 1 a 10 dadi D6.
-
-Ogni risultato produce un singolo bit:
+Per ogni risultato:
 
 ```text
 1 → 0
@@ -114,31 +116,38 @@ Ogni risultato produce un singolo bit:
 6 → 1
 ```
 
-I dadi vengono utilizzati fino a ottenere esattamente 256 bit.
+Il programma continua fino a ottenere esattamente 256 bit.
 
-Quando 256 non è divisibile per il numero di dadi utilizzati, nell'ultimo turno vengono utilizzati solamente i dadi necessari.
+Se il numero di dadi non divide esattamente 256, l'ultimo turno utilizza solamente il numero di dadi necessario a raggiungere i 256 bit.
 
-### 3. Entropia
+### Esempio
 
-I 256 bit prodotti vengono mostrati e convertiti in 32 byte esadecimali.
+Con 10 dadi vengono prodotti 10 bit per turno.
 
-Successivamente viene calcolato:
-
-```text
-SHA-256(entropia)
-```
-
-### 4. Checksum BIP39
-
-Per una mnemonic BIP39 con 256 bit di entropia, il checksum è costituito dai primi 8 bit dello SHA-256:
+Sono necessari:
 
 ```text
-ENTROPY = 256 bit
-CHECKSUM = 8 bit
-TOTALE = 264 bit
+25 turni completi = 250 bit
+1 turno finale      = 6 bit
+--------------------------------
+Totale              = 256 bit
 ```
 
-### 5. Conversione in parole
+## Conversione BIP39
+
+Dopo aver raccolto i 256 bit, lo script calcola:
+
+```text
+ENTROPIA = 256 bit
+SHA-256  = 256 bit
+CHECKSUM = primi 8 bit dello SHA-256
+```
+
+I dati vengono quindi concatenati:
+
+```text
+256 bit + 8 bit = 264 bit
+```
 
 I 264 bit vengono suddivisi in:
 
@@ -146,77 +155,73 @@ I 264 bit vengono suddivisi in:
 24 × 11 bit
 ```
 
-Ogni gruppo di 11 bit produce un indice compreso tra:
+Ogni gruppo da 11 bit produce un indice compreso tra:
 
 ```text
 0 - 2047
 ```
 
-L'indice viene utilizzato per selezionare la parola corrispondente nella wordlist BIP39.
+L'indice viene utilizzato per selezionare la corrispondente parola nella wordlist BIP39 inglese.
 
-La numerazione utilizzata dallo script è:
+L'indice BIP39 parte da **0**. Poiché la prima riga del file della wordlist è la parola con indice `0`, lo script utilizza `INDEX + 1` per accedere correttamente alla riga tramite `sed`.
 
-```text
-indice 0    → prima parola
-indice 2047 → ultima parola
-```
+## Verifiche
 
-### 6. Verifica
+Prima di mostrare la mnemonic, lo script verifica:
 
-Prima di terminare, lo script verifica:
+* 256 bit di entropia
+* 32 byte
+* SHA-256 valido
+* checksum di 8 bit
+* 264 bit complessivi
+* 24 gruppi da 11 bit
+* 24 parole
+* checksum ricostruito
 
-* 256 bit di entropia;
-* 32 byte;
-* SHA-256;
-* 8 bit di checksum;
-* 264 bit complessivi;
-* 24 gruppi da 11 bit;
-* 24 parole;
-* checksum finale.
-
-Solo se tutti i controlli vengono superati viene mostrata la mnemonic.
+Solo se tutti i controlli vengono superati viene mostrata la mnemonic finale.
 
 ## Sicurezza
 
-**Questo progetto è uno strumento per la generazione di entropia e mnemonic BIP39. Non è un hardware wallet.**
-
-La sicurezza della mnemonic dipende dall'intera procedura, inclusi:
-
-* qualità e casualità dei dadi;
-* corretto utilizzo dei dadi;
-* ambiente utilizzato;
-* sicurezza del sistema operativo;
-* assenza di malware;
-* corretta gestione e conservazione della mnemonic.
+Questo progetto è destinato alla generazione di seed BIP39 tramite entropia fisica.
 
 Per una generazione reale:
 
-1. utilizzare dadi fisici;
-2. utilizzare un ambiente offline affidabile;
-3. verificare che la macchina sia realmente offline;
-4. non fotografare la mnemonic;
-5. non copiarla negli appunti;
-6. non salvarla in file digitali;
-7. non inserirla in siti web;
-8. non inserirla in servizi cloud;
-9. conservarla esclusivamente su un supporto fisico sicuro.
+* utilizzare un ambiente affidabile e possibilmente dedicato;
+* verificare manualmente che Tails sia realmente offline prima di inserire i risultati dei dadi;
+* utilizzare dadi fisici affidabili;
+* non fotografare o copiare la mnemonic;
+* non salvarla in file digitali;
+* non inserirla in siti web o servizi online;
+* annotarla esclusivamente sul supporto fisico scelto;
+* non condividere mai la mnemonic.
 
-**Non utilizzare una mnemonic generata durante una fase di test per conservare fondi reali.**
+**Chiunque possieda la mnemonic può accedere ai fondi associati al wallet.**
 
-## Test
+Lo script non salva intenzionalmente la mnemonic in un file permanente. I dati temporanei vengono eliminati al termine della procedura. Tuttavia, nessuno script può garantire la cancellazione forense dei dati dalla memoria del sistema.
 
-Il progetto include una procedura di test che permette di verificare il funzionamento dello script senza utilizzare dadi reali.
+## Importante
 
-Il test verifica separatamente le configurazioni da 1 a 10 dadi e controlla l'intera pipeline BIP39.
+Questo progetto non è un wallet e non effettua transazioni.
 
-## Disclaimer
+Genera esclusivamente una mnemonic conforme allo standard BIP39.
 
-Questo software viene fornito a scopo educativo e sperimentale.
+La sicurezza del seed dipende anche dall'ambiente operativo, dalla qualità dei dadi, dalla corretta esecuzione della procedura e dalla successiva conservazione della mnemonic.
 
-L'autore non garantisce l'assenza di vulnerabilità, errori o problemi derivanti dall'ambiente di esecuzione.
+## Standard e riferimenti
 
-L'utilizzatore è l'unico responsabile della sicurezza della propria mnemonic e degli eventuali fondi associati.
+Il progetto utilizza la procedura definita da:
+
+* BIP-39
+* wordlist inglese BIP-39
+
+La wordlist utilizzata è quella ufficiale contenuta nel repository Bitcoin BIPs.
 
 ## Licenza
 
-Questo progetto è distribuito con licenza MIT. Consultare il file [LICENSE](LICENSE) per il testo completo.
+Questo progetto è distribuito secondo i termini indicati nel file [LICENSE](LICENSE).
+
+---
+
+**BIP39 DADI**
+Generazione di entropia BIP39 tramite dadi D6.
+
