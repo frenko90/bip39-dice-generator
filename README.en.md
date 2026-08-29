@@ -71,28 +71,61 @@ Alternatively:
 bash bip39-def.sh
 ```
 
-## Internet Connection
+## Internet Connection and Offline Mode
 
-The script **requires an Internet connection every time it is started**.
+The script is designed so that neither the BIP39 wordlist nor other temporary data are permanently stored on the system.
 
-This is intentional.
+It is important to clarify that **an Internet connection is still required to retrieve the script from GitHub and, at every startup, to download the BIP39 wordlist used by the program**. The wordlist is stored only in a temporary directory and is deleted when the procedure is completed.
 
-At startup, the BIP39 English wordlist is downloaded from the Bitcoin BIPs repository. The wordlist is stored only inside a temporary directory and its SHA-256 hash is verified before it is used.
+The intended procedure is therefore:
 
-The wordlist is checked for:
+1. Start the script while the system has the connection required to retrieve the script and the wordlist.
+2. The script downloads the BIP39 wordlist and verifies:
 
-* expected SHA-256 hash
-* exactly 2048 words
-* duplicate words
-* alphabetical order
-* first word `abandon`
-* last word `zoo`
+   * expected SHA-256
+   * word count (2048)
+   * absence of duplicates
+   * alphabetical order
+   * first and last word
+3. Disconnect the system from the network.
+4. Manually confirm to the script that the system is offline.
+5. Generate the 256 entropy bits using only the dice results.
+6. Generate the checksum, 11-bit groups and BIP39 mnemonic.
+7. Write down the mnemonic exclusively on a physical backup medium.
+8. At the end of the procedure, temporary data is deleted.
 
-After this phase, the script explicitly asks the user to disconnect Tails from the network.
+**Entropy generation, checksum calculation and mnemonic generation must therefore be performed while the system is offline.**
 
-The script **does not automatically modify the network connection**.
+> **Note:** the script does not automatically modify the system's network configuration. It is the user's responsibility to verify that the system is actually disconnected from the network before generating the entropy.
 
-> The Internet connection is therefore required only to retrieve and verify the wordlist. Entropy generation and mnemonic generation should be performed offline.
+### Intended workflow
+
+```text
+ONLINE
+  │
+  ├── Retrieve the script from GitHub
+  └── Download + verify BIP39 wordlist
+          │
+          ▼
+      DISCONNECT NETWORK
+          │
+          ▼
+OFFLINE
+  │
+  ├── Enter dice results
+  ├── Generate 256 bits
+  ├── SHA-256
+  ├── Checksum
+  ├── 24 groups of 11 bits
+  └── BIP39 mnemonic
+          │
+          ▼
+     Write to physical backup
+          │
+          ▼
+     Delete temporary data
+```
+
 
 ## Usage
 
