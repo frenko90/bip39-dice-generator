@@ -336,7 +336,3 @@ Per una generazione reale:
 * verificare indipendentemente il risultato prima di trasferire fondi significativi.
 
 Il Von Neumann extractor riduce il problema del bias tra risultati pari e dispari, ma **non rende un dado fisicamente casuale né elimina eventuali correlazioni tra i lanci**.
-
-## Licenza
-
-Il progetto è distribuito secondo i termini indicati nel repository.
