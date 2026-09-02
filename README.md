@@ -6,14 +6,35 @@ Generatore di mnemonic BIP39 da 24 parole utilizzando dadi D6 come fonte di entr
 
 ## Descrizione
 
-**BIP39 DADI** è uno script Bash progettato per generare una mnemonic BIP39 da 24 parole partendo esclusivamente dai risultati di uno o più dadi D6.
+**BIP39 DADI** è uno script Bash progettato per generare una mnemonic BIP39 da 24 parole partendo dai risultati di uno o più dadi D6.
 
-Lo script supporta da **1 a 10 dadi D6** e utilizza una semplice trasformazione binaria:
+Lo script supporta da **1 a 10 dadi D6**.
 
-* risultato dispari → `0`
-* risultato pari → `1`
+Per trasformare i risultati dei dadi in bit viene utilizzato il **Von Neumann extractor**.
 
-Vengono raccolti esattamente **256 bit di entropia**. Successivamente lo script applica la procedura standard BIP39:
+La prima trasformazione è:
+
+```text
+1, 3, 5 → 0
+2, 4, 6 → 1
+```
+
+I bit vengono poi elaborati a coppie:
+
+```text
+00 → scarta
+01 → 0
+10 → 1
+11 → scarta
+```
+
+Le coppie `00` e `11` vengono quindi eliminate, mentre `01` e `10` producono rispettivamente `0` e `1`.
+
+Questo metodo consente di ottenere una sequenza di bit uniforme senza dover conoscere in anticipo l'eventuale bias tra risultati pari e dispari del dado, assumendo che i lanci siano indipendenti e che la distribuzione del dado rimanga stabile.
+
+Lo script continua a raccogliere e processare risultati fino a ottenere esattamente **256 bit di entropia**.
+
+Successivamente applica la procedura standard BIP39:
 
 1. 256 bit di entropia
 2. conversione in 32 byte
@@ -25,6 +46,69 @@ Vengono raccolti esattamente **256 bit di entropia**. Successivamente lo script 
 8. verifica finale del checksum
 
 Il risultato è una **mnemonic BIP39 di 24 parole**.
+
+## Perché Von Neumann?
+
+Un normale D6 può non essere perfettamente bilanciato. Non è realistico assumere che l'utente possa conoscere con certezza la distribuzione reale di un dado fisico.
+
+Con la semplice trasformazione:
+
+```text
+dispari → 0
+pari    → 1
+```
+
+un eventuale squilibrio tra risultati pari e dispari si trasferirebbe direttamente nei bit prodotti.
+
+Il Von Neumann extractor elimina questo specifico bias:
+
+```text
+01 → 0
+10 → 1
+
+00 → scarta
+11 → scarta
+```
+
+Se la probabilità di ottenere `0` è `p` e quella di ottenere `1` è `1-p`, infatti:
+
+```text
+P(01) = p(1-p)
+P(10) = (1-p)p
+```
+
+Le due probabilità sono identiche.
+
+Il metodo non richiede quindi che `p = 0,5`.
+
+### Assunzione importante
+
+Il Von Neumann extractor non corregge eventuali correlazioni tra i lanci.
+
+La procedura presuppone che i risultati dei lanci siano indipendenti e che la distribuzione della sorgente non cambi in modo significativo durante la generazione.
+
+## Efficienza
+
+Il prezzo della maggiore robustezza al bias è una minore efficienza.
+
+Con una sorgente perfettamente bilanciata:
+
+```text
+00 → 25% → scarta
+01 → 25% → 0
+10 → 25% → 1
+11 → 25% → scarta
+```
+
+In media viene quindi prodotto:
+
+```text
+1 bit ogni 2 lanci
+```
+
+Per questo il numero di lanci necessari per ottenere 256 bit **non è predeterminabile**.
+
+Con 10 dadi il programma continua comunque a usare fino a 10 risultati per turno, mantenendo anche l'eventuale bit rimasto in attesa tra un turno e il successivo.
 
 ## Requisiti
 
@@ -49,8 +133,8 @@ Non è prevista una vera installazione.
 Clona il repository:
 
 ```bash
-git clone https://github.com/frenko90/bip39-dadi.git
-cd bip39-dadi
+git clone https://github.com/frenko90/bip39-dice-generator.git
+cd bip39-dice-generator
 ```
 
 Rendi eseguibile lo script:
@@ -73,15 +157,16 @@ bash bip39-def.sh
 
 ## Connessione Internet e modalità offline
 
-Lo script è progettato per essere utilizzato senza conservare permanentemente sul sistema né la wordlist BIP39 né altri dati temporanei.
+Lo script è progettato per essere utilizzato senza conservare permanentemente sul sistema la wordlist BIP39 né altri dati temporanei.
 
-È importante chiarire che **la connessione Internet è comunque necessaria per recuperare lo script da GitHub e, a ogni avvio, per scaricare la wordlist BIP39 utilizzata dal programma**. La wordlist viene salvata esclusivamente in una directory temporanea e viene eliminata al termine della procedura.
+È importante chiarire che **la connessione Internet è comunque necessaria per recuperare lo script da GitHub e, a ogni avvio, per scaricare la wordlist BIP39 utilizzata dal programma**.
+
+La wordlist viene salvata esclusivamente in una directory temporanea e viene eliminata al termine della procedura.
 
 La procedura prevista è quindi:
 
 1. Avviare lo script mentre il sistema dispone della connessione necessaria per recuperare lo script e la wordlist.
 2. Lo script scarica la wordlist BIP39 e ne verifica:
-
    * SHA-256 atteso
    * numero di parole (2048)
    * assenza di duplicati
@@ -89,10 +174,12 @@ La procedura prevista è quindi:
    * prima e ultima parola della lista
 3. Disconnettere il sistema dalla rete.
 4. Confermare manualmente allo script che il sistema è offline.
-5. Eseguire la generazione dei 256 bit utilizzando esclusivamente i risultati dei dadi.
-6. Generare checksum, gruppi da 11 bit e mnemonic BIP39.
-7. Annotare la mnemonic esclusivamente su un supporto fisico.
-8. Al termine, i dati temporanei vengono eliminati.
+5. Scegliere da 1 a 10 dadi D6.
+6. Inserire i risultati dei dadi.
+7. Lo script applica il Von Neumann extractor e continua fino a ottenere 256 bit.
+8. Generare checksum, gruppi da 11 bit e mnemonic BIP39.
+9. Annotare la mnemonic esclusivamente su un supporto fisico.
+10. Al termine, i dati temporanei vengono eliminati.
 
 **La generazione dell'entropia, il calcolo del checksum e la conversione in mnemonic devono quindi essere effettuati mentre il sistema è offline.**
 
@@ -112,7 +199,10 @@ ONLINE
           ▼
 OFFLINE
   │
+  ├── Scelta 1-10 dadi
   ├── Inserimento risultati dei dadi
+  ├── Dispari/pari → 0/1
+  ├── Von Neumann extractor
   ├── Generazione 256 bit
   ├── SHA-256
   ├── Checksum
@@ -126,7 +216,6 @@ OFFLINE
    Eliminazione dati temporanei
 ```
 
-
 ## Utilizzo
 
 Avviando lo script viene richiesto:
@@ -136,7 +225,8 @@ Avviando lo script viene richiesto:
 3. di confermare manualmente che Tails sia offline;
 4. di scegliere il numero di dadi D6, da 1 a 10;
 5. di inserire il risultato di ogni dado;
-6. di annotare la mnemonic generata.
+6. di attendere che il programma raggiunga 256 bit;
+7. di annotare la mnemonic generata.
 
 Per ogni risultato:
 
@@ -149,22 +239,42 @@ Per ogni risultato:
 6 → 1
 ```
 
-Il programma continua fino a ottenere esattamente 256 bit.
+I bit vengono poi elaborati a coppie:
 
-Se il numero di dadi non divide esattamente 256, l'ultimo turno utilizza solamente il numero di dadi necessario a raggiungere i 256 bit.
+```text
+00 → scarta
+01 → 0
+10 → 1
+11 → scarta
+```
+
+Il programma **non conosce in anticipo il numero di lanci necessari**.
+
+Se un turno termina con un solo bit non ancora accoppiato, quel bit viene conservato e utilizzato come primo bit della coppia successiva.
 
 ### Esempio
 
-Con 10 dadi vengono prodotti 10 bit per turno.
+Con 10 dadi vengono elaborati fino a 10 risultati per turno.
 
-Sono necessari:
+Il programma potrebbe produrre, per esempio:
 
 ```text
-25 turni completi = 250 bit
-1 turno finale      = 6 bit
---------------------------------
-Totale              = 256 bit
+TURNO 1
+risultati → bit → coppie → output
+
+3 6 1 4 5 2 2 2 3 6
+0 1 0 1 0 1 1 1 0 1
+
+01 → 0
+01 → 0
+01 → 0
+11 → scarta
+01 → 0
 ```
+
+Il bit eventualmente rimasto in attesa viene mantenuto per il turno successivo.
+
+L'esempio è puramente illustrativo: il programma deve continuare fino a ottenere esattamente 256 bit.
 
 ## Conversione BIP39
 
@@ -196,8 +306,6 @@ Ogni gruppo da 11 bit produce un indice compreso tra:
 
 L'indice viene utilizzato per selezionare la corrispondente parola nella wordlist BIP39 inglese.
 
-L'indice BIP39 parte da **0**. Poiché la prima riga del file della wordlist è la parola con indice `0`, lo script utilizza `INDEX + 1` per accedere correttamente alla riga tramite `sed`.
-
 ## Verifiche
 
 Prima di mostrare la mnemonic, lo script verifica:
@@ -221,36 +329,14 @@ Per una generazione reale:
 
 * utilizzare un ambiente affidabile e possibilmente dedicato;
 * verificare manualmente che Tails sia realmente offline prima di inserire i risultati dei dadi;
-* utilizzare dadi fisici affidabili;
-* non fotografare o copiare la mnemonic;
-* non salvarla in file digitali;
-* non inserirla in siti web o servizi online;
-* annotarla esclusivamente sul supporto fisico scelto;
-* non condividere mai la mnemonic.
+* utilizzare dadi fisici integri;
+* evitare di riutilizzare i dadi o i risultati durante generazioni successive;
+* non fotografare, copiare o salvare la mnemonic in formato digitale;
+* annotare la mnemonic esclusivamente su un supporto fisico;
+* verificare indipendentemente il risultato prima di trasferire fondi significativi.
 
-**Chiunque possieda la mnemonic può accedere ai fondi associati al wallet.**
-
-Lo script non salva intenzionalmente la mnemonic in un file permanente. I dati temporanei vengono eliminati al termine della procedura. Tuttavia, nessuno script può garantire la cancellazione forense dei dati dalla memoria del sistema.
-
-## Importante
-
-Questo progetto non è un wallet e non effettua transazioni.
-
-Genera esclusivamente una mnemonic conforme allo standard BIP39.
-
-La sicurezza del seed dipende anche dall'ambiente operativo, dalla qualità dei dadi, dalla corretta esecuzione della procedura e dalla successiva conservazione della mnemonic.
-
-## Standard e riferimenti
-
-Il progetto utilizza la procedura definita da:
-
-* BIP-39
-* wordlist inglese BIP-39
-
-La wordlist utilizzata è quella ufficiale contenuta nel repository Bitcoin BIPs.
+Il Von Neumann extractor riduce il problema del bias tra risultati pari e dispari, ma **non rende un dado fisicamente casuale né elimina eventuali correlazioni tra i lanci**.
 
 ## Licenza
 
-Questo progetto è distribuito secondo i termini indicati nel file [LICENSE](LICENSE).
-
----
+Il progetto è distribuito secondo i termini indicati nel repository.
